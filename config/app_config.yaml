@@ -1,0 +1,7 @@
+apps:
+  crawler:
+    search:
+      city: beijing
+      keywords:
+      - 大模型应用
+      max_jobs: 10
