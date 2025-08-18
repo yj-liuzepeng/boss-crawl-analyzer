@@ -44,10 +44,16 @@ class UnifiedCrawlerInterface:
         self.city_config_manager = get_city_config_manager()
         # 保持兼容性的城市映射
         self.city_mapping = self.city_config_manager.get_city_mapping()
+        # 共享爬虫实例
+        self.shared_spider = None
         
     def normalize_city(self, city: Union[str, int]) -> str:
         """标准化城市名称"""
         return self.city_config_manager.normalize_city(city)
+    
+    def set_shared_spider(self, spider):
+        """设置共享的爬虫实例"""
+        self.shared_spider = spider
     
     async def search_jobs(self, params: Union[SearchParams, Dict[str, Any]]) -> SearchResult:
         """
@@ -107,15 +113,19 @@ class UnifiedCrawlerInterface:
     async def _search_with_unified_spider(self, params: SearchParams) -> SearchResult:
         """使用Real Playwright Spider搜索"""
         try:
-            from .real_playwright_spider import RealPlaywrightBossSpider
+            spider = self.shared_spider
+            should_close = False
             
-            # 创建爬虫实例
-            spider = RealPlaywrightBossSpider(headless=False)  # 使用有头模式
-            
-            try:
+            if spider is None:
+                # 如果没有共享实例，创建新的
+                from .real_playwright_spider import RealPlaywrightBossSpider
+                spider = RealPlaywrightBossSpider(headless=False)  # 使用有头模式
+                should_close = True
+                
                 # 启动爬虫
                 await spider.start()
-                
+            
+            try:
                 # 执行搜索
                 jobs = await spider.search_jobs(
                     keyword=params.keyword,
@@ -139,8 +149,9 @@ class UnifiedCrawlerInterface:
                 )
                 
             finally:
-                # 关闭爬虫
-                await spider.close()
+                # 只有在创建新实例时才关闭爬虫
+                if should_close:
+                    await spider.close()
                 
         except Exception as e:
             raise Exception(f"Real Playwright Spider搜索失败: {e}")
