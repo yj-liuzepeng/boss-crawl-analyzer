@@ -8,7 +8,7 @@
         </div>
       </template>
       
-      <el-table :data="historyList" style="width: 100%">
+      <el-table :data="historyList" style="width: 100%" :empty-text="''">
         <el-table-column prop="filename" label="文件名" min-width="300" />
         <el-table-column label="大小" min-width="100">
           <template #default="{ row }">
@@ -40,7 +40,7 @@
     <!-- 查看结果弹窗 -->
     <el-dialog
       v-model="viewVisible"
-      :title="`查看结果 - ${selectedFilename}`"
+      title="查看结果"
       width="90%"
       top="5vh"
     >
@@ -50,7 +50,7 @@
           <el-descriptions-item label="岗位总数">{{ viewData.total_jobs }}</el-descriptions-item>
         </el-descriptions>
 
-        <el-table :data="viewData.jobs" max-height="500" style="width: 100%">
+        <el-table :data="viewData.jobs" max-height="500" style="width: 100%" :empty-text="''">
           <el-table-column prop="title" label="岗位标题" min-width="200" show-overflow-tooltip />
           <el-table-column prop="company" label="公司" min-width="150" show-overflow-tooltip />
           <el-table-column prop="salary" label="薪资" min-width="120" />

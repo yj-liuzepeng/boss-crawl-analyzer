@@ -10,13 +10,15 @@ import Home from './views/Home.vue'
 import Results from './views/Results.vue'
 import Tasks from './views/Tasks.vue'
 import History from './views/History.vue'
+import Resume from './views/Resume.vue'
 
 // 路由配置
 const routes = [
   { path: '/', name: 'Home', component: Home },
   { path: '/results', name: 'Results', component: Results },
   { path: '/tasks', name: 'Tasks', component: Tasks },
-  { path: '/history', name: 'History', component: History }
+  { path: '/history', name: 'History', component: History },
+  { path: '/resume', name: 'Resume', component: Resume }
 ]
 
 const router = createRouter({

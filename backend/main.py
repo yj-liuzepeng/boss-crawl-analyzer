@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Any
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, BackgroundTasks
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, BackgroundTasks, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -27,6 +27,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config.config_manager import ConfigManager
 from config.city_config import get_city_config_manager, CityInfo
 from crawler.unified_crawler_interface import UnifiedCrawlerInterface, SearchParams
+from backend.resume_handler import resume_handler
+from backend.resume_models import ResumeUploadResponse, ResumeListResponse, ResumeAnalysisResponse
 
 # 配置日志
 logging.basicConfig(level=logging.INFO)
@@ -608,6 +610,157 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(websocket)
+
+
+# 简历管理API路由
+@app.post("/api/resume/upload", response_model=ResumeUploadResponse)
+async def upload_resume(file: UploadFile = File(...)):
+    """上传简历"""
+    try:
+        # 检查文件类型
+        allowed_extensions = ['.pdf', '.doc', '.docx']
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in allowed_extensions:
+            raise HTTPException(status_code=400, detail="不支持的文件格式，请上传PDF、DOC或DOCX文件")
+        
+        # 检查文件大小（10MB限制）
+        max_size = 10 * 1024 * 1024  # 10MB
+        file_content = await file.read()
+        file_size = len(file_content)
+        if file_size > max_size:
+            raise HTTPException(status_code=400, detail="文件大小超过10MB限制")
+        
+        # 保存文件
+        file_id = await resume_handler.save_resume_file(file_content, file.filename, file_size)
+        
+        return ResumeUploadResponse(
+            id=file_id,
+            filename=file.filename,
+            message="简历上传成功"
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"上传简历失败: {e}")
+        raise HTTPException(status_code=500, detail="上传简历失败")
+
+@app.get("/api/resume/list", response_model=ResumeListResponse)
+async def get_resume_list():
+    """获取简历列表"""
+    try:
+        resumes = await resume_handler.get_resume_list()
+        return ResumeListResponse(
+            resumes=resumes,
+            total=len(resumes)
+        )
+    except Exception as e:
+        logger.error(f"获取简历列表失败: {e}")
+        raise HTTPException(status_code=500, detail="获取简历列表失败")
+
+@app.post("/api/resume/analyze/{resume_id}")
+async def analyze_resume(resume_id: str):
+    """分析简历"""
+    try:
+        # 检查简历是否存在
+        resume_info = await resume_handler.get_resume_info(resume_id)
+        if not resume_info:
+            raise HTTPException(status_code=404, detail="简历不存在")
+        
+        if resume_info.status == "analyzing":
+            raise HTTPException(status_code=400, detail="简历正在分析中")
+        
+        if resume_info.status == "completed":
+            raise HTTPException(status_code=400, detail="简历已经分析完成")
+        
+        # 启动分析任务
+        asyncio.create_task(analyze_resume_task(resume_id))
+        
+        return {"message": "简历分析任务已启动"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"启动简历分析失败: {e}")
+        raise HTTPException(status_code=500, detail="启动简历分析失败")
+
+@app.get("/api/resume/analysis/{resume_id}", response_model=ResumeAnalysisResponse)
+async def get_resume_analysis(resume_id: str):
+    """获取简历分析结果"""
+    try:
+        analysis, tags = await resume_handler.get_analysis_result(resume_id)
+        return ResumeAnalysisResponse(
+            analysis=analysis,
+            tags=tags
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.error(f"获取简历分析结果失败: {e}")
+        raise HTTPException(status_code=500, detail="获取简历分析结果失败")
+
+@app.post("/api/resume/infer-jobs/{resume_id}")
+async def infer_job_intentions(resume_id: str):
+    """AI推断简历的求职意向"""
+    try:
+        # 检查简历是否存在
+        resume_info = await resume_handler.get_resume_info(resume_id)
+        if not resume_info:
+            raise HTTPException(status_code=404, detail="简历不存在")
+        
+        # 使用AI推断岗位意向
+        job_intentions = await resume_handler.infer_job_intentions(resume_id)
+        
+        return {
+            "success": True,
+            "job_intentions": job_intentions,
+            "message": f"成功推断出 {len(job_intentions)} 个相关岗位"
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.error(f"推断岗位意向失败: {e}")
+        raise HTTPException(status_code=500, detail="推断岗位意向失败")
+
+@app.delete("/api/resume/delete/{resume_id}")
+async def delete_resume(resume_id: str):
+    """删除简历"""
+    try:
+        success = await resume_handler.delete_resume(resume_id)
+        if not success:
+            raise HTTPException(status_code=404, detail="简历不存在")
+        
+        return {"message": "简历删除成功"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"删除简历失败: {e}")
+        raise HTTPException(status_code=500, detail="删除简历失败")
+
+
+# 简历分析任务执行函数
+async def analyze_resume_task(resume_id: str):
+    """执行简历分析任务"""
+    try:
+        logger.info(f"开始分析简历: {resume_id}")
+        analysis, tags = await resume_handler.analyze_resume(resume_id)
+        logger.info(f"简历分析完成: {resume_id}")
+        
+        # 通过WebSocket广播分析完成消息
+        await manager.broadcast({
+            "type": "resume_analysis_completed",
+            "resume_id": resume_id,
+            "message": "简历分析完成"
+        })
+        
+    except Exception as e:
+        logger.error(f"简历分析失败: {resume_id}, 错误: {e}")
+        
+        # 通过WebSocket广播分析失败消息
+        await manager.broadcast({
+            "type": "resume_analysis_failed",
+            "resume_id": resume_id,
+            "message": f"简历分析失败: {str(e)}",
+            "error": str(e)
+        })
 
 
 # 爬虫任务执行函数

@@ -37,6 +37,10 @@
               <el-icon><Clock /></el-icon>
               <span>历史记录</span>
             </el-menu-item>
+            <el-menu-item index="/resume" class="nav-item">
+              <el-icon><Document /></el-icon>
+              <span>简历管理</span>
+            </el-menu-item>
           </el-menu>
         </nav>
 
@@ -81,7 +85,8 @@ const getPageTitle = () => {
     '/': '爬虫控制台',
     '/results': '搜索结果',
     '/tasks': '任务管理',
-    '/history': '历史记录'
+    '/history': '历史记录',
+    '/resume': '简历管理'
   }
   return titles[route.path] || 'Boss直聘爬虫'
 }

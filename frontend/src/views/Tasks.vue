@@ -27,7 +27,12 @@
       </div>
 
       <!-- 任务列表 -->
-      <el-table :data="tasks" style="width: 100%" @row-click="showTaskDetail">
+      <el-table 
+        :data="tasks" 
+        style="width: 100%" 
+        @row-click="showTaskDetail"
+        :empty-text="''"
+      >
         <el-table-column label="状态" min-width="100">
           <template #default="{ row }">
             <el-tag
@@ -108,7 +113,7 @@
     <!-- 任务详情弹窗 -->
     <el-dialog
       v-model="detailVisible"
-      :title="`任务详情 - ${selectedTask?.task_id?.slice(0, 8)}...`"
+      title="任务详情"
       width="80%"
       top="5vh"
     >

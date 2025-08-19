@@ -466,13 +466,14 @@
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import Message from '../services/message'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useCrawlerStore } from '../stores/crawler'
 import * as api from '../services/api'
 // import CrawlerChart from '../components/CrawlerChart.vue'
 
 const crawlerStore = useCrawlerStore()
 const router = useRouter()
+const route = useRoute()
 
 // 实时更新定时器
 let elapsedTimeTimer = null
@@ -732,11 +733,34 @@ watch(() => crawlerStore.isRunning, (isRunning) => {
   }
 })
 
+// 处理从简历匹配跳转过来的关键词
+const handleResumeMatchKeywords = () => {
+  const { keywords, from } = route.query
+  
+  if (from === 'resume-match' && keywords) {
+    // 设置快速启动的关键词
+    quickKeywords.value = keywords
+    
+    // 同时更新详细配置中的关键词
+    const keywordArray = keywords.split(',').map(k => k.trim()).filter(Boolean)
+    form.keywords = keywordArray
+    
+    // 显示提示消息
+    Message.success(`已自动匹配关键词：${keywords}`)
+    
+    // 清理URL参数，避免重复处理
+    router.replace({ path: '/' })
+  }
+}
+
 // 组件挂载
 onMounted(() => {
   loadCities()
   loadConfig()
   syncQuickForm()
+  
+  // 处理简历匹配的关键词
+  handleResumeMatchKeywords()
   
   // 如果已经在运行，启动定时器
   if (crawlerStore.isRunning) {
