@@ -51,13 +51,13 @@
         </el-descriptions>
 
         <el-table :data="viewData.jobs" max-height="500" style="width: 100%">
-          <el-table-column prop="title" label="岗位标题" width="200" show-overflow-tooltip />
-          <el-table-column prop="company" label="公司" width="150" show-overflow-tooltip />
-          <el-table-column prop="salary" label="薪资" width="120" />
-          <el-table-column prop="work_location" label="地点" width="150" show-overflow-tooltip />
-          <el-table-column prop="experience_required" label="经验" width="100" />
-          <el-table-column prop="education_required" label="学历" width="80" />
-          <el-table-column prop="keyword" label="关键词" width="100" />
+          <el-table-column prop="title" label="岗位标题" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="company" label="公司" min-width="150" show-overflow-tooltip />
+          <el-table-column prop="salary" label="薪资" min-width="120" />
+          <el-table-column prop="work_location" label="地点" min-width="150" show-overflow-tooltip />
+          <el-table-column prop="experience_required" label="经验" min-width="100" />
+          <el-table-column prop="education_required" label="学历" min-width="80" />
+          <el-table-column prop="keyword" label="关键词" min-width="100" />
         </el-table>
       </div>
 
