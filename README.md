@@ -1,3 +1,5 @@
+
+
 # Boss直聘智能助手
 
 一个功能完整的Boss直聘岗位爬虫工具，提供Web界面、命令行界面和简历智能分析功能。
@@ -41,7 +43,7 @@ boss/
 ## 🛠️ 环境要求
 
 - Python 3.10
-- Node.js 16+
+- Node.js 18+
 - Chrome浏览器
 
 ## ⚙️ 安装配置
@@ -180,7 +182,7 @@ python run_boss_crawler.py --debug Python
    - 检查Playwright依赖：`playwright install chromium`
 
 2. **前端启动失败**
-   - 确保Node.js版本16+
+   - 确保Node.js版本18+
    - 删除`node_modules`重新安装：`rm -rf node_modules && npm install`
 
 3. **登录问题**
